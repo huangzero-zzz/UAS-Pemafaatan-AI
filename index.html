@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Consynstruct — Kolaborasi Vendor & Monitoring Stok Konstruksi Real-Time</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <!-- Garis Keselamatan Konstruksi -->
+  <div class="safety-stripe-top" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Header Utama -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-cluster">
+          <div class="brand-mark" title="Consynstruct">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 18a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v2z"></path>
+              <path d="M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5"></path>
+              <path d="M4 15v-3a6 6 0 0 1 6-6h0"></path>
+              <path d="M14 6h0a6 6 0 0 1 6 6v3"></path>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <div class="brand-name-row">
+              <h1 class="brand-name">Consynstruct</h1>
+              <span class="brand-tag">B2B CONSTRUCTION HUB</span>
+            </div>
+            <p class="brand-subtitle">Kolaborasi Perusahaan ↔ Vendor • Pantau Stok Gudang Jarak Jauh &amp; Notifikasi Dua Pihak</p>
+          </div>
+        </div>
+
+        <div class="topbar-controls">
+          <!-- Indikator Live Up-to-Date -->
+          <div class="live-sync-pill" id="live-sync-pill" title="Status sinkronisasi data stok &amp; chat">
+            <span class="live-dot" id="live-dot"></span>
+            <div class="live-meta">
+              <span class="live-label" id="live-status-text">LIVE • UP TO DATE</span>
+              <span class="live-time" id="live-last-sync">Sinkron baru saja</span>
+            </div>
+            <button type="button" class="btn-sync-now" id="btn-sync-now" title="Sinkronkan Data Sekarang">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <polyline points="1 20 1 14 7 14"></polyline>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Pengalih Perspektif Aktif (Perusahaan vs Vendor) -->
+          <div class="actor-switcher">
+            <label for="active-actor-select" class="actor-label">Akses Sebagai:</label>
+            <select id="active-actor-select" class="actor-select" aria-label="Pilih identitas aktif perusahaan atau vendor"></select>
+          </div>
+
+          <!-- Lonceng Notifikasi Dua Pihak -->
+          <div class="notif-wrapper">
+            <button type="button" class="btn-notif-bell" id="btn-toggle-notif-popover" aria-label="Buka notifikasi kekurangan stok">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+              </svg>
+              <span class="notif-badge" id="header-notif-badge">0</span>
+            </button>
+
+            <div class="notif-popover hidden" id="notif-popover">
+              <div class="notif-popover-header">
+                <div>
+                  <strong>Notifikasi Dua Pihak</strong>
+                  <span class="notif-popover-sub" id="notif-popover-sub">Peringatan stok menipis &amp; restock</span>
+                </div>
+                <button type="button" class="btn-link-sm" id="btn-mark-all-read">Tandai Dibaca</button>
+              </div>
+              <div class="notif-popover-list" id="notif-popover-list"></div>
+              <div class="notif-popover-footer">
+                <button type="button" class="btn btn-amber btn-sm w-full" id="btn-goto-notif-tab">Lihat Semua Notifikasi &amp; Kirim Peringatan</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Strip Navigasi Tab -->
+      <nav class="main-nav" aria-label="Menu utama">
+        <div class="main-nav-inner">
+          <div class="nav-tabs" role="tablist">
+            <button type="button" class="nav-tab active" data-tab="stok" role="tab" aria-selected="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                <line x1="12" y1="22.08" x2="12" y2="12"></line>
+              </svg>
+              <span>Monitor Stok Gudang</span>
+              <span class="tab-pill-count alert" id="tab-badge-kritis">0</span>
+            </button>
+
+            <button type="button" class="nav-tab" data-tab="kolaborasi" role="tab" aria-selected="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+              <span>Kolaborasi Vendor</span>
+              <span class="tab-pill-count" id="tab-badge-kolab">0</span>
+            </button>
+
+            <button type="button" class="nav-tab" data-tab="notifikasi" role="tab" aria-selected="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                <line x1="12" y1="9" x2="12" y2="13"></line>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+              </svg>
+              <span>Notifikasi Dua Pihak</span>
+              <span class="tab-pill-count alert" id="tab-badge-notif">0</span>
+            </button>
+
+            <button type="button" class="nav-tab" data-tab="chat" role="tab" aria-selected="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              </svg>
+              <span>Chat Langsung</span>
+              <span class="tab-pill-count info" id="tab-badge-chat">0</span>
+            </button>
+
+            <button type="button" class="nav-tab" data-tab="riwayat" role="tab" aria-selected="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="1" y="3" width="15" height="13"></rect>
+                <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+                <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                <circle cx="18.5" cy="18.5" r="2.5"></circle>
+              </svg>
+              <span>Restock PO &amp; Log</span>
+            </button>
+          </div>
+
+          <div class="nav-quick-actions">
+            <button type="button" class="btn btn-outline-light btn-sm" id="btn-simulate-usage" title="Simulasikan pemakaian material di proyek untuk menguji notifikasi stok menipis">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+              </svg>
+              Simulasi Pemakaian
+            </button>
+            <button type="button" class="btn btn-amber btn-sm" id="btn-open-manual-alert">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 17H2a3 3 0 0 0 3-3V9a7 7 0 0 1 14 0v5a3 3 0 0 0 3 3zm-8.27 4a2 2 0 0 1-3.46 0"></path>
+              </svg>
+              Beri Notif Kedua Pihak
+            </button>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="main-content">
+      <!-- Banner Peringatan Kekurangan Stok Kolaborasi -->
+      <section class="shortage-alert-banner hidden" id="shortage-alert-banner" aria-live="polite">
+        <div class="shortage-banner-left">
+          <div class="shortage-pulse-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+          </div>
+          <div>
+            <div class="shortage-banner-title" id="shortage-banner-title">Peringatan Kekurangan Stok Kolaborasi</div>
+            <p class="shortage-banner-desc" id="shortage-banner-desc"></p>
+          </div>
+        </div>
+        <div class="shortage-banner-actions">
+          <button type="button" class="btn btn-danger btn-sm" id="btn-filter-shortage">Tampilkan Stok Kritis</button>
+          <button type="button" class="btn btn-dark btn-sm" id="btn-banner-open-chat">Chat Mitra Terkait</button>
+        </div>
+      </section>
+
+      <!-- TAB 1: MONITOR STOK GUDANG JARAK JAUH -->
+      <section class="tab-panel active" id="panel-stok" role="tabpanel">
+        <!-- Ringkasan KPI Konstruksi -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-title">Total SKU Material</span>
+              <span class="kpi-icon slate">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+              </span>
+            </div>
+            <div class="kpi-value" id="kpi-total-sku">0</div>
+            <div class="kpi-foot" id="kpi-total-gudang">Terpantau langsung tanpa cek fisik ke gudang</div>
+          </div>
+
+          <div class="kpi-card kpi-danger">
+            <div class="kpi-head">
+              <span class="kpi-title">Stok Kritis / Habis</span>
+              <span class="kpi-icon red">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+              </span>
+            </div>
+            <div class="kpi-value" id="kpi-kritis">0</div>
+            <div class="kpi-foot">Otomatis memicu notifikasi ke Perusahaan &amp; Vendor</div>
+          </div>
+
+          <div class="kpi-card kpi-warning">
+            <div class="kpi-head">
+              <span class="kpi-title">Hampir Habis (Menipis)</span>
+              <span class="kpi-icon amber">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+              </span>
+            </div>
+            <div class="kpi-value" id="kpi-menipis">0</div>
+            <div class="kpi-foot">Di bawah batas safety stock proyek</div>
+          </div>
+
+          <div class="kpi-card kpi-success">
+            <div class="kpi-head">
+              <span class="kpi-title">Kolaborasi &amp; Restock Aktif</span>
+              <span class="kpi-icon green">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              </span>
+            </div>
+            <div class="kpi-value" id="kpi-kolab-aktif">0</div>
+            <div class="kpi-foot" id="kpi-restock-pending">0 pengiriman restock sedang berjalan</div>
+          </div>
+        </div>
+
+        <!-- Bar Kontrol Filter Gudang & Aksi Cepat -->
+        <div class="panel-card">
+          <div class="toolbar-row">
+            <div class="toolbar-filters">
+              <div class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="filter-search" placeholder="Cari SKU, nama material, perusahaan, atau vendor...">
+              </div>
+
+              <select id="filter-gudang" class="filter-select" aria-label="Filter lokasi gudang">
+                <option value="all">Semua Gudang / Site Proyek</option>
+              </select>
+
+              <select id="filter-vendor" class="filter-select" aria-label="Filter vendor mitra">
+                <option value="all">Semua Vendor Mitra</option>
+              </select>
+
+              <select id="filter-kategori" class="filter-select" aria-label="Filter kategori material">
+                <option value="all">Semua Kategori Konstruksi</option>
+              </select>
+
+              <select id="filter-status" class="filter-select" aria-label="Filter status stok">
+                <option value="all">Semua Status Stok</option>
+                <option value="attention">Perlu Perhatian (Kritis + Menipis)</option>
+                <option value="kritis">Kritis / Habis</option>
+                <option value="menipis">Hampir Habis (Menipis)</option>
+                <option value="aman">Stok Aman</option>
+              </select>
+            </div>
+
+            <div class="toolbar-actions">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-export-csv">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                Ekspor CSV
+              </button>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-open-add-material">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                Tambah Material
+              </button>
+            </div>
+          </div>
+
+          <!-- Status Bar Remote Warehouse -->
+          <div class="remote-warehouse-strip">
+            <div class="remote-strip-info">
+              <span class="badge-blueprint">TELEMETRI GUDANG REAL-TIME</span>
+              <span>Pantau ketersediaan material antar gudang &amp; proyek tanpa perlu inspeksi fisik ke lokasi.</span>
+            </div>
+            <div class="remote-sync-controls">
+              <label for="auto-refresh-select">Auto-Update:</label>
+              <select id="auto-refresh-select" class="mini-select">
+                <option value="3000" selected>Setiap 3 detik (Live)</option>
+                <option value="5000">Setiap 5 detik</option>
+                <option value="15000">Setiap 15 detik</option>
+                <option value="0">Manual</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Tabel Monitoring Stok -->
+          <div class="table-responsive">
+            <table class="stock-table">
+              <thead>
+                <tr>
+                  <th>Material &amp; SKU</th>
+                  <th>Perusahaan ↔ Vendor</th>
+                  <th>Lokasi Gudang / Site</th>
+                  <th>Ketersediaan Stok</th>
+                  <th>Status &amp; Estimasi Habis</th>
+                  <th class="text-right">Aksi Cepat</th>
+                </tr>
+              </thead>
+              <tbody id="stock-table-body"></tbody>
+            </table>
+          </div>
+          <div class="empty-state hidden" id="stock-empty-state">
+            <p>Tidak ada material yang cocok dengan filter saat ini.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: KOLABORASI PERUSAHAAN & VENDOR -->
+      <section class="tab-panel" id="panel-kolaborasi" role="tabpanel">
+        <div class="section-header-bar">
+          <div>
+            <h2 class="section-title">Jaringan Kolaborasi Perusahaan &amp; Vendor Konstruksi</h2>
+            <p class="section-desc">Setiap kemitraan menghubungkan gudang perusahaan dengan vendor pemasok. Jika stok perusahaan menipis, sistem otomatis mengirim peringatan ke kedua belah pihak.</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-open-add-kolab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            Buat Kolaborasi Baru
+          </button>
+        </div>
+
+        <div class="kolab-grid" id="kolab-grid"></div>
+      </section>
+
+      <!-- TAB 3: PUSAT NOTIFIKASI DUA PIHAK -->
+      <section class="tab-panel" id="panel-notifikasi" role="tabpanel">
+        <div class="section-header-bar">
+          <div>
+            <h2 class="section-title">Pusat Notifikasi Dua Pihak (Perusahaan &amp; Vendor)</h2>
+            <p class="section-desc">Rekam jejak peringatan kekurangan stok yang dikirim secara bersamaan ke tim proyek/perusahaan dan vendor pemasok terkait.</p>
+          </div>
+          <div class="toolbar-actions">
+            <select id="filter-notif-type" class="filter-select">
+              <option value="all">Semua Jenis Notifikasi</option>
+              <option value="shortage">Kekurangan / Stok Menipis</option>
+              <option value="restock">Restock &amp; Pengiriman</option>
+              <option value="manual">Peringatan Manual</option>
+            </select>
+            <button type="button" class="btn btn-amber" id="btn-notif-tab-manual">
+              + Kirim Notif ke Kedua Pihak
+            </button>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="notif-feed" id="notif-feed-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: LAYANAN CHAT LANGSUNG -->
+      <section class="tab-panel" id="panel-chat" role="tabpanel">
+        <div class="chat-workspace">
+          <!-- Daftar Ruang Kolaborasi Chat -->
+          <aside class="chat-sidebar">
+            <div class="chat-sidebar-header">
+              <div>
+                <h3>Saluran Kolaborasi</h3>
+                <p id="chat-actor-banner">Chat aktif sebagai ...</p>
+              </div>
+              <label class="toggle-chip" title="Jika aktif, vendor otomatis membalas pesan perusahaan dalam 1.5 detik untuk demo interaktif">
+                <input type="checkbox" id="toggle-auto-reply" checked>
+                <span>Auto-Respon Vendor</span>
+              </label>
+            </div>
+            <div class="chat-thread-list" id="chat-thread-list"></div>
+          </aside>
+
+          <!-- Area Percakapan Langsung -->
+          <div class="chat-main">
+            <div class="chat-main-header" id="chat-main-header">
+              <div class="chat-peer-info">
+                <div class="chat-avatar" id="chat-header-avatar">KS</div>
+                <div>
+                  <div class="chat-peer-name" id="chat-header-title">Pilih Saluran Kolaborasi</div>
+                  <div class="chat-peer-meta" id="chat-header-meta">Hubungkan perusahaan dan vendor secara langsung</div>
+                </div>
+              </div>
+              <div class="chat-header-actions">
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-chat-share-shortage" title="Kirim ringkasan material menipis ke ruang chat ini">
+                  Kirim Daftar Stok Menipis
+                </button>
+              </div>
+            </div>
+
+            <!-- Strip Info Stok Kritis pada Kolaborasi Ini -->
+            <div class="chat-shortage-strip hidden" id="chat-shortage-strip"></div>
+
+            <!-- Pesan -->
+            <div class="chat-messages" id="chat-messages"></div>
+
+            <!-- Template Balasan Cepat Konstruksi -->
+            <div class="chat-quick-replies" id="chat-quick-replies">
+              <button type="button" class="quick-reply-chip" data-msg="Mohon info estimasi pengiriman (ETA) untuk material yang stoknya sudah menipis di gudang.">Tanya ETA Pengiriman</button>
+              <button type="button" class="quick-reply-chip" data-msg="Stok di lokasi proyek sudah kritis, mohon segera kirim armada tambahan hari ini.">Minta Kirim Darurat</button>
+              <button type="button" class="quick-reply-chip" data-msg="Siap, material sedang kami muat ke truk. Estimasi tiba di site proyek dalam 3 jam.">Konfirmasi Muat Armada</button>
+              <button type="button" class="quick-reply-chip" data-msg="Terima kasih, barang sudah diterima di gudang dan stok sistem telah diperbarui.">Konfirmasi Barang Tiba</button>
+            </div>
+
+            <!-- Form Input Chat -->
+            <form class="chat-composer" id="chat-composer-form">
+              <input type="text" id="chat-message-input" placeholder="Tulis pesan langsung ke mitra kolaborasi..." autocomplete="off" required>
+              <button type="submit" class="btn btn-primary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="22" y1="2" x2="11" y2="13"></line>
+                  <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                </svg>
+                Kirim
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: RESTOCK PO & LOG PERGERAKAN -->
+      <section class="tab-panel" id="panel-riwayat" role="tabpanel">
+        <div class="two-col-grid">
+          <div class="panel-card">
+            <div class="card-header-simple">
+              <div>
+                <h3>Order Restock Kolaborasi (PO)</h3>
+                <p>Permintaan pengisian ulang stok dari Perusahaan yang diproses oleh Vendor.</p>
+              </div>
+            </div>
+            <div class="restock-list" id="restock-po-list"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="card-header-simple">
+              <div>
+                <h3>Log Pergerakan Stok Terkini</h3>
+                <p>Catatan masuk/keluar real-time dari gudang &amp; site proyek.</p>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-reset-demo" title="Kembalikan data contoh awal">Reset Data Demo</button>
+            </div>
+            <div class="activity-log-list" id="activity-log-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Tombol Chat Mengambang (Quick Access) -->
+  <button type="button" class="floating-chat-btn" id="btn-floating-chat" title="Buka Chat Langsung">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+    </svg>
+    <span>Chat Vendor</span>
+    <span class="floating-chat-badge hidden" id="floating-chat-badge">0</span>
+  </button>
+
+  <!-- MODAL 1: CATAT MASUK / KELUAR STOK -->
+  <div class="modal-backdrop hidden" id="modal-stock-move" role="dialog" aria-modal="true" aria-labelledby="modal-move-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-move-title">Catat Pergerakan Stok Material</h3>
+          <p id="modal-move-subtitle">Perbarui jumlah stok gudang secara real-time</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modal-stock-move">&times;</button>
+      </div>
+      <form id="form-stock-move" class="modal-body">
+        <input type="hidden" id="move-material-id">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="move-type">Jenis Transaksi</label>
+            <select id="move-type" required>
+              <option value="out">Pemakaian Proyek / Barang Keluar (-)</option>
+              <option value="in">Penerimaan / Barang Masuk (+)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="move-qty">Jumlah (<span id="move-unit-label">unit</span>)</label>
+            <input type="number" id="move-qty" min="1" step="1" required placeholder="Contoh: 50">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="move-note">Keterangan Lapangan / Proyek</label>
+          <input type="text" id="move-note" placeholder="Contoh: Pengecoran kolom lantai 4 / Pengiriman truk vendor">
+        </div>
+        <div class="modal-hint-box" id="move-preview-hint">
+          Jika hasil stok turun melewati batas minimum, sistem akan langsung mengirim notifikasi kekurangan stok ke <strong>Perusahaan</strong> dan <strong>Vendor</strong>.
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modal-stock-move">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan &amp; Sinkronkan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: TAMBAH MATERIAL KONSTRUKSI -->
+  <div class="modal-backdrop hidden" id="modal-add-material" role="dialog" aria-modal="true" aria-labelledby="modal-add-mat-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-add-mat-title">Tambah Material Konstruksi Baru</h3>
+          <p>Daftarkan material ke gudang dan hubungkan dengan vendor kolaborasi</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modal-add-material">&times;</button>
+      </div>
+      <form id="form-add-material" class="modal-body">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="mat-sku">Kode SKU</label>
+            <input type="text" id="mat-sku" required placeholder="Contoh: MAT-BSI-09">
+          </div>
+          <div class="form-group">
+            <label for="mat-kategori">Kategori</label>
+            <select id="mat-kategori" required>
+              <option value="Struktur & Besi">Struktur &amp; Besi</option>
+              <option value="Semen & Beton">Semen &amp; Beton</option>
+              <option value="Dinding & Bata">Dinding &amp; Bata</option>
+              <option value="MEP & Pipa">MEP &amp; Pipa</option>
+              <option value="Bekisting & Kayu">Bekisting &amp; Kayu</option>
+              <option value="Finishing">Finishing</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="mat-nama">Nama Material</label>
+          <input type="text" id="mat-nama" required placeholder="Contoh: Besi Beton Ulir D16 SNI (12m)">
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="mat-kolab">Kolaborasi Perusahaan ↔ Vendor</label>
+            <select id="mat-kolab" required></select>
+          </div>
+          <div class="form-group">
+            <label for="mat-gudang">Lokasi Gudang / Site</label>
+            <input type="text" id="mat-gudang" required placeholder="Contoh: Site Proyek Tol JORR Seksi 3">
+          </div>
+        </div>
+
+        <div class="form-row-3">
+          <div class="form-group">
+            <label for="mat-stok">Stok Awal</label>
+            <input type="number" id="mat-stok" min="0" required value="100">
+          </div>
+          <div class="form-group">
+            <label for="mat-min">Batas Menipis</label>
+            <input type="number" id="mat-min" min="1" required value="40">
+          </div>
+          <div class="form-group">
+            <label for="mat-satuan">Satuan</label>
+            <input type="text" id="mat-satuan" required placeholder="Sak / Batang / m³">
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="mat-max">Kapasitas Maks Gudang</label>
+            <input type="number" id="mat-max" min="10" required value="300">
+          </div>
+          <div class="form-group">
+            <label for="mat-usage">Pemakaian Rata-Rata / Hari</label>
+            <input type="number" id="mat-usage" min="1" required value="15">
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modal-add-material">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Material</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: BUAT KOLABORASI PERUSAHAAN <-> VENDOR -->
+  <div class="modal-backdrop hidden" id="modal-add-kolab" role="dialog" aria-modal="true" aria-labelledby="modal-add-kolab-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-add-kolab-title">Buat Kolaborasi Perusahaan &amp; Vendor</h3>
+          <p>Hubungkan perusahaan konstruksi dengan vendor penyedia material tertentu</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modal-add-kolab">&times;</button>
+      </div>
+      <form id="form-add-kolab" class="modal-body">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="kolab-company">Perusahaan (Kontraktor)</label>
+            <select id="kolab-company" required></select>
+          </div>
+          <div class="form-group">
+            <label for="kolab-vendor">Vendor Pemasok</label>
+            <select id="kolab-vendor" required></select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="kolab-proyek">Nama Proyek / Lingkup Kolaborasi</label>
+          <input type="text" id="kolab-proyek" required placeholder="Contoh: Pembangunan Gedung Operasional Fase 2">
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="kolab-sla">SLA Pengiriman Darurat</label>
+            <input type="text" id="kolab-sla" required value="Maks. 6 Jam">
+          </div>
+          <div class="form-group">
+            <label for="kolab-auto-alert">Notifikasi Otomatis Dua Pihak</label>
+            <select id="kolab-auto-alert">
+              <option value="true" selected>Aktif (Kirim ke Perusahaan &amp; Vendor)</option>
+              <option value="false">Manual Saja</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modal-add-kolab">Batal</button>
+          <button type="submit" class="btn btn-primary">Aktifkan Kolaborasi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 4: KIRIM NOTIFIKASI MANUAL KE KEDUA PIHAK -->
+  <div class="modal-backdrop hidden" id="modal-manual-alert" role="dialog" aria-modal="true" aria-labelledby="modal-alert-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-alert-title">Kirim Pemberitahuan ke Kedua Pihak</h3>
+          <p>Pesan peringatan dikirim langsung ke Perusahaan &amp; Vendor secara bersamaan</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modal-manual-alert">&times;</button>
+      </div>
+      <form id="form-manual-alert" class="modal-body">
+        <div class="form-group">
+          <label for="alert-material">Pilih Material / Kolaborasi Terkait</label>
+          <select id="alert-material" required></select>
+        </div>
+        <div class="form-group">
+          <label for="alert-severity">Tingkat Urgensi</label>
+          <select id="alert-severity" required>
+            <option value="critical">Kritis — Kekurangan Stok Mendesak</option>
+            <option value="warning">Peringatan — Stok Hampir Habis</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="alert-message">Pesan Pemberitahuan</label>
+          <textarea id="alert-message" rows="3" required placeholder="Contoh: Kebutuhan pengecoran meningkat, stok gudang hampir habis. Mohon vendor &amp; tim gudang segera koordinasi pengisian ulang."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modal-manual-alert">Batal</button>
+          <button type="submit" class="btn btn-amber">Kirim ke Perusahaan &amp; Vendor</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 5: AJUKAN RESTOCK PO -->
+  <div class="modal-backdrop hidden" id="modal-restock-po" role="dialog" aria-modal="true" aria-labelledby="modal-restock-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-restock-title">Ajukan Pengisian Ulang Stok (PO Cepat)</h3>
+          <p id="modal-restock-sub">Permintaan dikirim ke Vendor mitra &amp; dicatat di kedua pihak</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modal-restock-po">&times;</button>
+      </div>
+      <form id="form-restock-po" class="modal-body">
+        <input type="hidden" id="restock-material-id">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="restock-qty">Jumlah Pesan (<span id="restock-unit-label">unit</span>)</label>
+            <input type="number" id="restock-qty" min="1" required>
+          </div>
+          <div class="form-group">
+            <label for="restock-priority">Prioritas Pengiriman</label>
+            <select id="restock-priority">
+              <option value="Darurat (Hari Ini)">Darurat (Hari Ini)</option>
+              <option value="Prioritas (24 Jam)">Prioritas (24 Jam)</option>
+              <option value="Reguler">Reguler</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="restock-note">Catatan Pengiriman ke Vendor</label>
+          <input type="text" id="restock-note" placeholder="Contoh: Turunkan di gerbang barat site proyek sebelum jam 16.00">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modal-restock-po">Batal</button>
+          <button type="submit" class="btn btn-primary">Kirim Order Restock ke Vendor</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
